@@ -4,6 +4,7 @@ import cmath
 from datetime import datetime, date
 from math import log10
 import requests
+import os
 
 # App Title
 st.title("AI Chatbot")
@@ -46,7 +47,8 @@ if user_input:
         location = st.text_input("Enter the location for weather:")
         if st.button("Get Weather"):
             if location:
-                api_key = "0d18e9dbce8e8e1a3aedacdffad1f49d"
+                # Use environment variable for API key, fallback to hardcoded for demo
+                api_key = os.getenv("WEATHER_API_KEY", "0d18e9dbce8e8e1a3aedacdffad1f49d")
                 base_url = "http://api.weatherstack.com/current"
 
                 # Send a request to the API
@@ -89,10 +91,19 @@ if user_input:
         b = st.number_input("Enter the value of b:")
         c = st.number_input("Enter the value of c:")
         if st.button("Solve Quadratic Equation"):
-            discriminant = (b ** 2) - (4 * a * c)
-            x1 = (-b + cmath.sqrt(discriminant)) / (2 * a)
-            x2 = (-b - cmath.sqrt(discriminant)) / (2 * a)
-            st.write(f"Solutions: x1 = {x1}, x2 = {x2}")
+            if a == 0:
+                st.error("Error: 'a' cannot be zero in a quadratic equation.")
+            else:
+                discriminant = (b ** 2) - (4 * a * c)
+                if discriminant < 0:
+                    st.write("The equation has complex solutions:")
+                    x1 = (-b + cmath.sqrt(discriminant)) / (2 * a)
+                    x2 = (-b - cmath.sqrt(discriminant)) / (2 * a)
+                    st.write(f"Solutions: x1 = {x1}, x2 = {x2}")
+                else:
+                    x1 = (-b + cmath.sqrt(discriminant)) / (2 * a)
+                    x2 = (-b - cmath.sqrt(discriminant)) / (2 * a)
+                    st.write(f"Solutions: x1 = {x1.real}, x2 = {x2.real}")
 
     # Reverse Number
     elif "reverse" in user_input:
@@ -104,7 +115,8 @@ if user_input:
     # Currency Converter
     elif "currency" in user_input:
         st.write("Currency Converter")
-        api_key = "d5c08cc90cbfcda6fa828ef4a009eb14"
+        # Use environment variable for API key, fallback to hardcoded for demo
+        api_key = os.getenv("CURRENCY_API_KEY", "d5c08cc90cbfcda6fa828ef4a009eb14")
         base_url = f"http://apilayer.net/api/live?access_key={api_key}"
 
         from_currency = st.text_input("Enter the base currency (e.g., USD):").upper()
@@ -126,7 +138,15 @@ if user_input:
                     if from_rate is None or to_rate is None:
                         st.error("One or both currencies are not supported.")
                     else:
-                        converted_amount = (amount / from_rate) * to_rate
+                        # Fix currency conversion logic
+                        if from_currency == "USD":
+                            converted_amount = amount * to_rate
+                        elif to_currency == "USD":
+                            converted_amount = amount / from_rate
+                        else:
+                            # Convert from_currency to USD, then USD to to_currency
+                            usd_amount = amount / from_rate
+                            converted_amount = usd_amount * to_rate
                         st.success(f"{amount:.2f} {from_currency} = {converted_amount:.2f} {to_currency}")
             except Exception as e:
                 st.error(f"An error occurred: {e}")
@@ -145,9 +165,15 @@ if user_input:
             elif operator == '*':
                 st.write("Result:", a * b)
             elif operator == '/':
-                st.write("Result:", a / b)
+                if b == 0:
+                    st.error("Error: Division by zero is not allowed.")
+                else:
+                    st.write("Result:", a / b)
             elif operator == 'log':
-                st.write("Result:", log10(a))
+                if a <= 0:
+                    st.error("Error: Logarithm is only defined for positive numbers.")
+                else:
+                    st.write("Result:", log10(a))
             else:
                 st.write("Invalid operator")
     else:
